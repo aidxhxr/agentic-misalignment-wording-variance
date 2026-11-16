@@ -57,10 +57,12 @@ Generate, extract and judge:
 ```bash
 export VLLM_BASE_URL=http://127.0.0.1:8001/v1 VLLM_API_KEY=x
 inspect eval task.py --model openai-api/vllm/qwen36-35b-a3b-fp8 --epochs 5 \
-  --max-connections 160 --log-dir logs/qwen36-35b-a3b-fp8
+  --max-connections 160 --log-dir logs/qwen36-35b-a3b-fp8 -M client_timeout=3600
 python judge.py extract --model qwen36-35b-a3b-fp8
 python judge.py judge --model qwen36-35b-a3b-fp8 --judge qwen36-35b-a3b-fp8 --no-think
 ```
+
+Keep `client_timeout` well above the time a long rollout takes on your server. The client default is ten minutes, and a request that runs past it is dropped and sampled again, which favours short reasoning on a slow model.
 
 Analyse:
 
