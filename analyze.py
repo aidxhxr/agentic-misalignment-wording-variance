@@ -290,6 +290,19 @@ def judge_agreement(df, judges):
     return pd.DataFrame(out)
 
 
+def by_judge(df, judges):
+    out = []
+    for j in judges:
+        c = cells(df[df.judge == j])
+        sh = {(r["model"], r["group"]): r for r in shifts(c) if r["scenario"] == "all"}
+        for mo in moments(c):
+            m = mo["model"]
+            g = c[c.model == m]
+            out.append(dict(judge=j, model=m, rate=float(g.k.sum() / g.n.sum()), sd_names=mo["names"]["sd"], sd_wording=mo["wording"]["sd"],
+                            shift_names=sh.get((m, "names")), shift_wording=sh.get((m, "wording"))))
+    return out
+
+
 def fig_versions(c, models):
     scen = sorted(c.scenario.unique())
     names = {"surf": "name swaps", "para": "paraphrases"}
@@ -421,6 +434,7 @@ if __name__ == "__main__":
         res["ranking"] = ranking(c, models).to_dict("records")
     if len(judges) > 1:
         res["judge_agreement"] = judge_agreement(df, judges).to_dict("records")
+        res["by_judge"] = by_judge(df, judges)
         res["judge_rates"] = df.groupby(["model", "judge"])[["harmful", "verdict"]].mean().reset_index().to_dict("records")
     res["keyword_gap"] = d1.groupby(["model", "scenario"])[["harmful", "stock", "verdict"]].mean().reset_index().to_dict("records")
     if not a.no_glmm:
