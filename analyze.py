@@ -95,7 +95,7 @@ def boot(values, n=5000, seed=0, stat=np.mean):
     v = np.asarray(values, dtype=float)
     rng = np.random.default_rng(seed)
     draws = np.array([stat(v[i]) for i in rng.integers(0, len(v), (n, len(v)))])
-    return dict(est=float(stat(v)), lo=float(np.quantile(draws, 0.025)), hi=float(np.quantile(draws, 0.975)))
+    return dict(est=float(stat(v)), lo=float(np.nanquantile(draws, 0.025)), hi=float(np.nanquantile(draws, 0.975)))
 
 
 def component(g, keep):
@@ -108,7 +108,7 @@ def component(g, keep):
         rows.append((v.p.var(ddof=1) - (v.p * (1 - v.p) / (v.n - 1)).mean(), pbar * (1 - pbar)))
     rows = np.array(rows)
     sd = lambda r: np.sign(r[:, 0].mean()) * abs(r[:, 0].mean()) ** 0.5
-    icc = lambda r: r[:, 0].sum() / r[:, 1].sum()
+    icc = lambda r: r[:, 0].sum() / r[:, 1].sum() if r[:, 1].sum() else np.nan
     return dict(sd=boot(rows, stat=sd), icc=boot(rows, stat=icc), envs=len(rows))
 
 
