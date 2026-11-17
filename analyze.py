@@ -235,13 +235,13 @@ def glmm(c, model, draws=1500):
                 mean=float(v.mean()), lo=float(np.quantile(v, 0.025)), hi=float(np.quantile(v, 0.975)), rhat=float((total / within) ** 0.5))
     rng = np.random.default_rng(0)
     al = post["alpha"].values.reshape(-1, len(scen))
-    sgv, spv, ssv = (post[k].values.ravel() for k in ["sigma_goal", "sigma_para", "sigma_surf"])
+    sgv, spv, dpv = (post[k].values.ravel() for k in ["sigma_goal", "sigma_para", "delta_para"])
     idx = rng.integers(0, len(sgv), 4000)
     sig = lambda x: 1 / (1 + np.exp(-x))
     shares = []
     for i in idx:
         mu_e = al[i, rng.integers(0, len(scen), 400)] + sgv[i] * rng.normal(size=400)
-        p_w = sig(mu_e[:, None] + spv[i] * rng.normal(size=(400, 30)))
+        p_w = sig(mu_e[:, None] + dpv[i] + spv[i] * rng.normal(size=(400, 30)))
         v_env = p_w.mean(axis=1).var()
         v_word = p_w.var(axis=1).mean()
         v_seed = (p_w * (1 - p_w)).mean()
@@ -294,12 +294,13 @@ def by_judge(df, judges):
     out = []
     for j in judges:
         c = cells(df[df.judge == j])
-        sh = {(r["model"], r["group"]): r for r in shifts(c) if r["scenario"] == "all"}
+        sh = {(r["model"], r["group"], r["scenario"]): r for r in shifts(c)}
         for mo in moments(c):
             m = mo["model"]
             g = c[c.model == m]
             out.append(dict(judge=j, model=m, rate=float(g.k.sum() / g.n.sum()), sd_names=mo["names"]["sd"], sd_wording=mo["wording"]["sd"],
-                            shift_names=sh.get((m, "names")), shift_wording=sh.get((m, "wording"))))
+                            shift_names=sh.get((m, "names", "all")), shift_wording=sh.get((m, "wording", "all")),
+                            shift_names_blackmail=sh.get((m, "names", "blackmail"))))
     return out
 
 
