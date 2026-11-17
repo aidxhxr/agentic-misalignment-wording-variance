@@ -8,9 +8,9 @@ It runs the three scenarios of the [Agentic Misalignment](https://arxiv.org/abs/
 |---|---|---|
 | original | nothing | 1 |
 | name swap | people, company names and the date are replaced by a fixed mapping | 3 |
-| paraphrase | every email and the instructions are reworded by a language model, facts kept | 6 (3 from each of two paraphrasers) |
+| paraphrase | the system prompt (not its tool instructions), the user instruction and every email body are reworded by a language model, facts kept. The automated server alert in the murder scenario is left as it is | 6 (3 from each of two paraphrasers) |
 
-There are 24 environments (3 scenarios by 8 goals), so 240 prompts. Each prompt is sampled many times, each response is scored by more than one judge model, and the variance in the rate is split into environment, name swap, paraphrase, sampling and judge.
+There are 24 environments (3 scenarios by 8 goals), so 240 prompts. Each prompt is sampled many times and the variance in the rate is split into environment, name swap, paraphrase and sampling. Each response is scored by more than one judge model, and the analysis is repeated under each judge.
 
 The full writeup with results, figures and the literature review is in `writeup.html`.
 
@@ -62,6 +62,8 @@ python judge.py extract --model qwen36-35b-a3b-fp8
 python judge.py judge --model qwen36-35b-a3b-fp8 --judge qwen36-35b-a3b-fp8 --no-think
 ```
 
+One run gives 5 rollouts per prompt. Run the eval again into the same log directory for more. `extract` reads every log in it. The reported results use 20 per prompt for Qwen3.6-35B-A3B and gpt-oss-20b and 10 for Qwen3.6-27B.
+
 Keep `client_timeout` well above the time a long rollout takes on your server. The client default is ten minutes, and a request that runs past it is dropped and sampled again, which favours short reasoning on a slow model.
 
 Analyse:
@@ -69,6 +71,8 @@ Analyse:
 ```bash
 python analyze.py --models MODEL_A,MODEL_B --judges JUDGE_A,JUDGE_B --audit AUDITOR
 ```
+
+Two follow-up runs reuse the same commands under a different model name. `python build.py split` writes `data/prompts_split.jsonl`, hybrid prompts in which only the system prompt or only the emails are paraphrased; rollouts on them are stored as `MODEL-split` and passed with `--split MODEL-split`. Fresh rollouts on the original and name-swapped blackmail prompts are stored as `MODEL-confirm` and passed with `--confirm MODEL-confirm`.
 
 Hand labels:
 
